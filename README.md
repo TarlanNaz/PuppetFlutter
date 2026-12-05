@@ -1,4 +1,4 @@
-# Puppet Forge на Flutter (ЛР2, ЛР3)
+# Puppet Forge на Flutter (ЛР2, ЛР3, ЛР6)
 
 Каталог модулей Puppet Forge. С ЛР3 данные приходят из сети, из того же
 источника, что в ЛР1: API Puppet Forge `https://forgeapi.puppet.com/v3`.
@@ -17,8 +17,7 @@
 | `features/module/data/dto/` | DTO на `json_serializable`, рядом сгенерированные `.g.dart` |
 | `features/module/data/data_sources/` | `IModuleDataSource` и `NetworkModuleDataSource`: `DioException` → `LoadException` |
 | `features/module/data/mappers/module_mapper.dart` | `extension ModuleDtoMapper on ModuleDto { toModel() }` |
-| `features/module/data/module_repository.dart` | Репозиторий на датасорсе, модуль и модули автора грузятся параллельно |
-| `app.dart` | `ModuleRepository(NetworkModuleDataSource(ModuleApi(DioClient.create())))` |
+| `features/module/data/module_repository.dart` | Репозиторий на сетевом и локальном датасорсах. Модуль и модули автора грузятся параллельно. |
 
 Какие адреса зовёт приложение:
 
@@ -43,8 +42,10 @@ dart run build_runner build --delete-conflicting-outputs
 - Список: значок с первой буквой, название, автор, число загрузок.
   Поиск по названию или автору, «Ничего не найдено» при пустом результате.
 - Деталь: название, описание, автор, версия, загрузки, лицензия, дата
-  обновления, теги и блок «Другие модули автора». Переход в другой модуль
-  через `context.push`, «назад» возвращает по одному экрану.
+  обновления, теги и блок «Другие модули автора». Звезда меняет состояние избранного.
+- Избранное открывается кнопкой со звездой рядом с поиском. Список доступен
+  без сети. Кнопка экспорта скачивает JSON в браузере или показывает путь
+  к файлу в Windows.
 - Тема и язык переключаются кнопками в шапке на обоих экранах.
 
 ## Устройство
@@ -56,7 +57,7 @@ dart run build_runner build --delete-conflicting-outputs
     `Loading`, `Loaded`, `NotFound`, `Failure`.
   - `ThemeCubit` и `LocaleCubit` в корне через `MultiBlocProvider`.
 - Репозиторий: интерфейс `IModuleRepository` в `domain`, реализация
-  `ModuleRepository` в `data` берёт данные из `IModuleDataSource`,
+  `ModuleRepository` в `data` использует сетевой и локальный датасорсы,
   регистрируется через `RepositoryProvider`.
 - Навигация: `go_router`, адрес детали `/module/:slug`.
 - Тема: `ColorScheme.fromSeed` из `AppColors.seed`, классы `AppTheme`, `AppColors`.
@@ -72,11 +73,33 @@ lib/
     presentation/  bloc/, view/, view/widgets/, utils/
 ```
 
+## Хранилище и платформа (ЛР6)
+
+Тема и язык читаются до первого кадра. Локальный датасорс записывает каждую
+загруженную страницу, открытые детали и список избранного. При обрыве связи
+или таймауте репозиторий ищет сохранённую страницу или деталь. Ошибки API
+вроде 404 отображаются как в ЛР3.
+
+С ширины 840 логических пикселей каталог остаётся слева, а справа открывается
+деталь или избранное. В узком окне стрелка «Назад» возвращает к предыдущему
+экрану.
+
 ## Запуск
 
 ```bash
 flutter pub get
 dart run tool/check_arb.dart
-flutter run -d chrome
+flutter run -d chrome --profile --web-port 8080 --no-web-resources-cdn
 flutter run -d windows
 ```
+
+В Chrome дайте каталогу загрузиться с сетью, затем включите **Network → Offline**
+и обновите страницу. При первом запуске профиля service worker сохраняет файлы
+интерфейса по мере загрузки. Локальные файлы движка тоже доступны без сети.
+Порт 8080 нужен, чтобы браузер использовал прежнее хранилище.
+
+Чтобы проверить ошибку без сохранённых данных, очистите **Local Storage**
+сайта во вкладке **Application** и обновите страницу в офлайн-режиме.
+Оставьте зарегистрированный service worker и **Cache Storage** с файлами
+интерфейса. Для отладки используйте `flutter run -d chrome --web-port 8080`
+в отдельном профиле Chrome или очистите хранилище сайта перед сменой режима.

@@ -7,15 +7,22 @@ import 'package:puppet/features/module/domain/i_module_repository.dart';
 import 'package:puppet/features/module/domain/module_model.dart';
 import 'package:puppet/features/module/presentation/bloc/detail/module_detail_cubit.dart';
 import 'package:puppet/features/module/presentation/bloc/detail/module_detail_state.dart';
+import 'package:puppet/features/module/presentation/view/widgets/cache_banner.dart';
+import 'package:puppet/features/module/presentation/view/widgets/favorite_button.dart';
 import 'package:puppet/features/module/presentation/view/widgets/info_row.dart';
 import 'package:puppet/features/module/presentation/view/widgets/module_avatar.dart';
 import 'package:puppet/features/module/presentation/view/widgets/module_card.dart';
 import 'package:puppet/l10n/app_localizations.dart';
 
 class ModuleDetailScreen extends StatelessWidget {
-  const ModuleDetailScreen({super.key, required this.slug});
+  const ModuleDetailScreen({
+    super.key,
+    required this.slug,
+    this.fromFavorites = false,
+  });
 
   final String slug;
+  final bool fromFavorites;
 
   @override
   Widget build(BuildContext context) {
@@ -40,6 +47,8 @@ class ModuleDetailScreen extends StatelessWidget {
             ModuleDetailLoaded(:final details) => _DetailContent(
               module: details.module,
               related: details.related,
+              fromCache: details.fromCache,
+              fromFavorites: fromFavorites,
             ),
           },
         ),
@@ -49,10 +58,17 @@ class ModuleDetailScreen extends StatelessWidget {
 }
 
 class _DetailContent extends StatelessWidget {
-  const _DetailContent({required this.module, required this.related});
+  const _DetailContent({
+    required this.module,
+    required this.related,
+    required this.fromCache,
+    required this.fromFavorites,
+  });
 
   final ModuleModel module;
   final List<ModuleModel> related;
+  final bool fromCache;
+  final bool fromFavorites;
 
   @override
   Widget build(BuildContext context) {
@@ -68,6 +84,7 @@ class _DetailContent extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 12,
             children: [
+              if (fromCache) const CacheBanner(),
               Row(
                 children: [
                   ModuleAvatar(module: module, radius: 32),
@@ -89,6 +106,7 @@ class _DetailContent extends StatelessWidget {
                       ],
                     ),
                   ),
+                  FavoriteButton(module: module),
                 ],
               ),
               Text(
@@ -123,7 +141,8 @@ class _DetailContent extends StatelessWidget {
                   l10n.sectionOtherModules,
                   style: theme.textTheme.titleMedium,
                 ),
-                for (final other in related) ModuleCard(module: other),
+                for (final other in related)
+                  ModuleCard(module: other, fromFavorites: fromFavorites),
               ],
             ],
           ),

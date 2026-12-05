@@ -3,10 +3,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:puppet/common/network/load_exception.dart';
 import 'package:puppet/features/module/data/data_sources/i_module_data_source.dart';
+import 'package:puppet/features/module/data/data_sources/i_local_module_data_source.dart';
 import 'package:puppet/features/module/data/dto/module_dto.dart';
 import 'package:puppet/features/module/data/dto/module_page_dto.dart';
+import 'package:puppet/features/module/data/favorites_repository.dart';
 import 'package:puppet/features/module/data/module_repository.dart';
 import 'package:puppet/features/module/domain/i_module_repository.dart';
+import 'package:puppet/features/module/presentation/bloc/favorites/favorites_cubit.dart';
 import 'package:puppet/features/module/presentation/view/module_detail_screen.dart';
 import 'package:puppet/l10n/app_localizations.dart';
 
@@ -53,12 +56,22 @@ class _DataSource implements IModuleDataSource {
   }
 }
 
+class _LocalDataSource implements ILocalModuleDataSource {
+  @override
+  Future<void> saveDetails(String slug, StoredModuleDetails details) async {}
+
+  @override
+  Object? noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 void main() {
+  final local = _LocalDataSource();
   test(
     'Related request failure preserves the loaded module and timestamp',
     () async {
       final repository = ModuleRepository(
         _DataSource(relatedError: const NoConnectionException()),
+        local,
       );
       final details = await repository.getDetails(_module.slug);
       expect(details.module.slug, _module.slug);
@@ -77,6 +90,7 @@ void main() {
             moduleError: error,
             relatedError: relatedFails ? const NoConnectionException() : null,
           ),
+          local,
         );
         await expectLater(
           repository.getDetails(_module.slug),
@@ -92,12 +106,15 @@ void main() {
     ) async {
       await tester.pumpWidget(
         RepositoryProvider<IModuleRepository>(
-          create: (_) => ModuleRepository(_DataSource()),
-          child: MaterialApp(
-            locale: Locale(language),
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: const ModuleDetailScreen(slug: 'puppetlabs-archive'),
+          create: (_) => ModuleRepository(_DataSource(), local),
+          child: BlocProvider(
+            create: (_) => FavoritesCubit(FavoritesRepository(local), const []),
+            child: MaterialApp(
+              locale: Locale(language),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: const ModuleDetailScreen(slug: 'puppetlabs-archive'),
+            ),
           ),
         ),
       );

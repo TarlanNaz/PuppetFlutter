@@ -23,5 +23,17 @@
   "errorNotFound": "No such record",
   "errorServer": "Server error ({code})",
   "errorBadResponse": "The server sent an unexpected response",
-  "actionRetry": "Retry"
+  "actionRetry": "Retry",
+  "selectModule": "Select a module from the list",
+  "cachedData": "Showing saved data",
+  "favoritesTitle": "Favorites",
+  "noFavorites": "No favorites yet",
+  "actionAddFavorite": "Add to favorites",
+  "actionRemoveFavorite": "Remove from favorites",
+  "favoriteSaveFailed": "Could not save favorites",
+  "actionExportFavorites": "Export favorites",
+  "exportSaved": "File saved to {path}",
+  "exportDownloaded": "The favorites file was sent to downloads",
+  "exportUnsupported": "File export is unavailable on this platform",
+  "exportFailed": "Could not save the file"
 }

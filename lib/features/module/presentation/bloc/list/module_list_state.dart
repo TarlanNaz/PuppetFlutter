@@ -16,6 +16,8 @@ final class ModuleListLoaded extends ModuleListState {
     required super.query,
     required this.items,
     required this.hasMore,
+    required this.nextOffset,
+    this.fromCache = false,
     this.isLoadingMore = false,
     this.loadMoreError,
   });
@@ -24,6 +26,8 @@ final class ModuleListLoaded extends ModuleListState {
 
   // На сервере есть ещё страницы.
   final bool hasMore;
+  final int nextOffset;
+  final bool fromCache;
 
   // Догружается следующая страница: внизу списка индикатор.
   final bool isLoadingMore;

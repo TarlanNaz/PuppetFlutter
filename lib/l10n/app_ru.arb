@@ -43,5 +43,24 @@
     }
   },
   "errorBadResponse": "Сервер прислал непонятный ответ",
-  "actionRetry": "Повторить"
+  "actionRetry": "Повторить",
+  "selectModule": "Выберите модуль в списке",
+  "cachedData": "Показаны сохранённые данные",
+  "favoritesTitle": "Избранное",
+  "noFavorites": "В избранном пока ничего нет",
+  "actionAddFavorite": "Добавить в избранное",
+  "actionRemoveFavorite": "Убрать из избранного",
+  "favoriteSaveFailed": "Не удалось сохранить избранное",
+  "actionExportFavorites": "Экспортировать избранное",
+  "exportSaved": "Файл сохранён: {path}",
+  "@exportSaved": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "exportDownloaded": "Файл избранного отправлен в загрузки",
+  "exportUnsupported": "Экспорт файлов не поддерживается на этой платформе",
+  "exportFailed": "Не удалось сохранить файл"
 }

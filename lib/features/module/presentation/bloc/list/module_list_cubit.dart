@@ -43,14 +43,15 @@ class ModuleListCubit extends Cubit<ModuleListState> {
         query: current.query,
         items: current.items,
         hasMore: true,
+        nextOffset: current.nextOffset,
+        fromCache: current.fromCache,
         isLoadingMore: true,
       ),
     );
     try {
       final page = await _repository.searchModules(
         current.query,
-        // Смещение по тому, что уже показано.
-        offset: current.items.length,
+        offset: current.nextOffset,
         limit: _pageSize,
       );
       if (isClosed || request != _lastRequest) return;
@@ -64,7 +65,9 @@ class ModuleListCubit extends Cubit<ModuleListState> {
             ...current.items,
             ...page.items.where((module) => !shown.contains(module.slug)),
           ],
-          hasMore: page.hasMore,
+          hasMore: page.hasMore && page.items.isNotEmpty,
+          nextOffset: current.nextOffset + page.items.length,
+          fromCache: current.fromCache || page.fromCache,
         ),
       );
     } on LoadException catch (error) {
@@ -74,6 +77,8 @@ class ModuleListCubit extends Cubit<ModuleListState> {
           query: current.query,
           items: current.items,
           hasMore: true,
+          nextOffset: current.nextOffset,
+          fromCache: current.fromCache,
           loadMoreError: error,
         ),
       );
@@ -91,7 +96,13 @@ class ModuleListCubit extends Cubit<ModuleListState> {
       );
       if (isClosed || request != _lastRequest) return;
       emit(
-        ModuleListLoaded(query: query, items: page.items, hasMore: page.hasMore),
+        ModuleListLoaded(
+          query: query,
+          items: page.items,
+          hasMore: page.hasMore && page.items.isNotEmpty,
+          nextOffset: page.items.length,
+          fromCache: page.fromCache,
+        ),
       );
     } on LoadException catch (error) {
       if (isClosed || request != _lastRequest) return;

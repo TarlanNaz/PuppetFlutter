@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:puppet/common/widgets/app_scaffold.dart';
+import 'package:puppet/common/navigation/app_router.dart';
 import 'package:puppet/common/widgets/load_error_view.dart';
 import 'package:puppet/features/module/presentation/bloc/list/module_list_cubit.dart';
 import 'package:puppet/features/module/presentation/bloc/list/module_list_state.dart';
+import 'package:puppet/features/module/presentation/view/widgets/cache_banner.dart';
 import 'package:puppet/features/module/presentation/view/widgets/module_card.dart';
 import 'package:puppet/features/module/presentation/view/widgets/search_field.dart';
 import 'package:puppet/l10n/app_localizations.dart';
@@ -14,31 +15,55 @@ class ModuleListScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<ModuleListCubit>();
-    return AppScaffold(
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-            child: SearchField(onChanged: cubit.search),
+    final l10n = AppLocalizations.of(context);
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+          child: Row(
+            spacing: 8,
+            children: [
+              Expanded(
+                child: SearchField(
+                  initialQuery: cubit.state.query,
+                  onChanged: cubit.search,
+                ),
+              ),
+              IconButton(
+                tooltip: l10n.favoritesTitle,
+                icon: const Icon(Icons.star),
+                onPressed: () => AppRoutes.open(context, AppRoutes.favorites),
+              ),
+            ],
           ),
-          Expanded(
-            child: BlocBuilder<ModuleListCubit, ModuleListState>(
-              builder: (context, state) => switch (state) {
-                ModuleListLoading() => const Center(
-                    child: CircularProgressIndicator(),
+        ),
+        Expanded(
+          child: BlocBuilder<ModuleListCubit, ModuleListState>(
+            builder: (context, state) => switch (state) {
+              ModuleListLoading() => const Center(
+                child: CircularProgressIndicator(),
+              ),
+              ModuleListFailure(:final error) => Center(
+                child: LoadErrorView(error: error, onRetry: cubit.retry),
+              ),
+              ModuleListLoaded() => Column(
+                children: [
+                  if (state.fromCache)
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+                      child: CacheBanner(),
+                    ),
+                  Expanded(
+                    child: state.items.isEmpty
+                        ? Center(child: Text(l10n.nothingFound))
+                        : _ModuleList(state: state),
                   ),
-                ModuleListFailure(:final error) => Center(
-                    child: LoadErrorView(error: error, onRetry: cubit.retry),
-                  ),
-                ModuleListLoaded(:final items) when items.isEmpty => Center(
-                    child: Text(AppLocalizations.of(context).nothingFound),
-                  ),
-                ModuleListLoaded() => _ModuleList(state: state),
-              },
-            ),
+                ],
+              ),
+            },
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
